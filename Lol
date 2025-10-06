@@ -1,0 +1,79 @@
+    
+    cap.release()
+    
+    devolver tutorial_steps, marcas de tiempo, duración
+
+# Interfaz de usuario optimizada
+definición run_ui():
+    st.title("ðŸ•º Aplicación de IA para tutoriales de baile")
+    st.write("¡Sube un video de baile (de hasta 10 minutos) para obtener un tutorial paso a paso con análisis de pose!")
+    
+    uploaded_file = st.file_uploader("Elija un archivo de video (se recomienda MP4, máximo 10 min)", type=['mp4', 'avi', 'mov'])
+    
+    Si uploaded_file no es Ninguno:
+        # Verificar duración aproximada (basado en metadatos)
+        ruta_temp = f"temp_{nombre_archivo_cargado}"
+        con open(temp_path, "wb") como f:
+            f.write(archivo_cargado.getbuffer())
+        
+        # Duración de la comprobación previa
+        cap = cv2.VideoCapture(ruta_temp)
+        fps = cap.get(cv2.CAP_PROP_FPS)
+        total_fotogramas = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        duración = total_frames / fps si fps > 0 de lo contrario 0
+        cap.release()
+        
+        si duración > 600:
+            st.warning("El vídeo supera los 10 minutos. Solo se procesarán los primeros 10 minutos.")
+        
+        si st.button("Generar tutorial"):
+            barra de progreso global
+            barra_de_progreso = st.progress(0)
+            texto_de_estado = st.empty()
+            
+            con st.spinner("Procesando video..."):
+                intentar:
+                    hora_de_inicio = tiempo.tiempo()
+                    pasos, marcas de tiempo, duración_real = proceso_video(ruta_temp, frecuencia_de_muestreo=5) # 5 FPS para videos largos
+                    
+                    tiempo_de_procesamiento = tiempo.tiempo() - hora_de_inicio
+                    status_text.text(f"Video procesado de {duración_actual:.1f}s en {tiempo_de_procesamiento:.1f}s. Se encontraron {len(pasos)} pasos.")
+                    
+                    st.subheader("ðŸ“‹ Tutorial paso a paso")
+                    para i, (hora_de_inicio, desc) en enumerate(pasos):
+                        st.markdown(f"**Paso {i+1}** ({tiempo_de_inicio:.2f}s): {desc}")
+                        # Mostrar imagen si está disponible (solo algunas para no sobrecargar)
+                        img_path = f"output/step_{(i+1)//5 *5 +1}_frame.jpg" # Muestra cada 5
+                        si os.path.exists(img_path):
+                            st.image(img_path, caption=f"Fotograma clave para el paso {i+1}", use_column_width=True)
+                    
+                    con open("tutorial_steps.txt", "w") como f:
+                        Para paso a paso:
+                            f.write(f"{paso}\n")
+                    st.success("¡Tutorial generado! Descargue los pasos como texto a continuación.")
+                    st.download_button("Descargar tutorial (TXT)", datos=abrir("pasos_del_tutorial.txt", "r").leer(), nombre_del_archivo="tutorial_de_baile.txt")
+                    
+                    # Limpiar
+                    os.remove(ruta_temp)
+                    si os.path.exists("tutorial_steps.txt"):
+                        os.remove("pasos_del_tutorial.txt")
+                        
+                excepto Excepción como e:
+                    st.error(f"Error al procesar el vídeo: {str(e)}")
+                finalmente:
+                    barra_de_progreso.vacío()
+                    texto_de_estado.vacío()
+    
+    st.info("ðŸ'¡ Consejos: Utilice videos claros y bien iluminados con un bailarín. Tiempo de procesamiento: ~0,5x la duración del video.")
+
+# Modo consola
+si __nombre__ == "__principal__":
+    importar sistema
+    si len(sys.argv) > 1:
+        ruta_de_video = sys.argv[1]
+        pasos, _, _ = proceso_video(ruta_de_video, frecuencia_de_muestreo=5)
+        print("=== Pasos del tutorial de baile ===")
+        para i, (hora_de_inicio, desc) en enumerate(pasos):
+            print(f"Paso {i+1} ({tiempo_inicio:.2f}s): {desc}")
+    demás:
+        ejecutar_ui()
